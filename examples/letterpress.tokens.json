@@ -1,0 +1,50 @@
+{
+  "vermilion": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.9333333333333333,
+        0.4392156862745098,
+        0.2627450980392157
+      ],
+      "hex": "#ee7043"
+    }
+  },
+  "parchment": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.9725490196078431,
+        0.9490196078431372,
+        0.8705882352941177
+      ],
+      "hex": "#f8f2de"
+    }
+  },
+  "lake": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.0784313725490196,
+        0.4588235294117647,
+        0.4588235294117647
+      ],
+      "hex": "#147575"
+    }
+  },
+  "charcoal": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [
+        0.12941176470588237,
+        0.1450980392156863,
+        0.12156862745098039
+      ],
+      "hex": "#21251f"
+    }
+  }
+}

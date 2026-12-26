@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TokenStage</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="core.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap tools">
+    <h1>Token<i>Stage</i></h1>
+    <button id="lang" lang="zh-Hans">中文</button>
+    <nav>
+      <button id="undo" data-t="undo" disabled></button>
+      <button id="import" data-t="import"></button>
+      <input type="file" id="file" accept=".css,.json,.tokens,application/json,text/css" hidden>
+      <button data-save="css" data-t="cssOut"></button>
+      <button data-save="json" class="primary" data-t="jsonOut"></button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section id="palette">
+    <div class="heading">
+      <h2 data-t="palette"></h2><small id="count"></small>
+      <button id="add" data-t="add"></button>
+    </div>
+    <div id="strip"></div>
+    <p id="feedback" role="alert"></p>
+  </section>
+  <div class="workspace">
+    <section class="proof">
+      <div class="heading">
+        <h2 data-t="proof"></h2>
+        <label class="role accent"><span data-t="accent"></span><span class="control"><i></i><select id="accent"></select></span></label>
+      </div>
+      <div class="board">
+        <svg id="ticket" viewBox="0 0 720 320" role="img" lang="en" aria-label="Tidal Forms, exhibition admission, North Sound Museum.">
+          <defs>
+            <mask id="paper">
+              <rect width="720" height="320" fill="white"/>
+              <circle cx="585" cy="0" r="11"/><circle cx="585" cy="320" r="11"/>
+              <path d="M585 18V302" stroke="black" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 9"/>
+            </mask>
+            <clipPath id="art"><rect x="224" y="61" width="361" height="196"/></clipPath>
+            <pattern id="halftone" width="3" height="3" patternUnits="userSpaceOnUse">
+              <circle cx="1" cy="1" r=".6" fill="var(--ink)"/>
+            </pattern>
+          </defs>
+          <g mask="url(#paper)">
+            <rect width="586" height="320" fill="var(--stock)"/>
+            <g fill="var(--ink)">
+              <text x="26" y="39" class="museum">NORTH SOUND MUSEUM</text>
+              <text x="555" y="39" text-anchor="end">EXHIBITION  /  08</text>
+              <path d="M26 55H555M26 264H555" stroke="currentColor" stroke-width="1.6"/>
+              <g clip-path="url(#art)">
+                <circle fill="var(--spot)" cx="439" cy="154" r="92"/>
+                <circle fill="url(#halftone)" cx="439" cy="154" r="92" opacity=".28"/>
+                <g id="waves" fill="none" stroke="var(--ink)" stroke-width="4.2"/>
+              </g>
+              <text x="22" y="148" class="display">Tidal</text>
+              <text x="21" y="234" class="display italic">Forms</text>
+              <text x="26" y="297">14 JUN – 27 SEP</text>
+              <text x="287" y="297">GALLERY 2</text>
+              <text x="555" y="297" text-anchor="end">10:00 – 18:00</text>
+            </g>
+            <rect x="585" width="135" height="320" fill="var(--ink)"/>
+            <g fill="var(--stock)" text-anchor="middle">
+              <text x="653" y="39">ADMIT</text>
+              <text x="650" y="118" class="number">01</text>
+              <path d="M607 144H698" stroke="var(--stock)"/>
+              <g id="barcode" transform="translate(607 171)"/>
+              <text x="653" y="297">N° 0428</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="pair">
+        <label class="role"><span data-t="fg"></span><span class="control"><i></i><select id="fg"></select></span></label>
+        <button id="swap">⇄</button>
+        <label class="role"><span data-t="bg"></span><span class="control"><i></i><select id="bg"></select></span></label>
+      </div>
+      <div class="assessment" aria-live="polite">
+        <output id="ratio"></output>
+        <div id="ratings"></div>
+      </div>
+      <div id="repair" hidden>
+        <span id="proposal"></span>
+        <button id="apply" class="primary"></button>
+      </div>
+    </section>
+    <section class="analysis">
+      <div class="heading">
+        <h2 data-t="matrix"></h2><small>WCAG 2.2</small>
+      </div>
+      <div class="scroll" tabindex="0" role="region" id="grid-region">
+        <table id="matrix"></table>
+      </div>
+      <div id="key"></div>
+      <p data-t="guide"></p>
+    </section>
+  </div>
+  <footer><span data-t="hint"></span><span data-t="limits"></span></footer>
+</main>
+<template id="swatch">
+  <div class="swatch">
+    <div class="paint">
+      <input type="color">
+      <span class="number"></span><span class="usage"></span>
+    </div>
+    <div class="edit">
+      <input class="name" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <button class="remove">×</button>
+      <input class="hex" autocapitalize="off" autocomplete="off" spellcheck="false">
+    </div>
+  </div>
+</template>
+</body>
+</html>
