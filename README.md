@@ -6,6 +6,14 @@ Edit a small color palette, try it on an exhibition ticket, and check every text
 
 ![TokenStage showing a six-color palette, the Tidal Forms ticket and a WCAG contrast matrix](docs/preview.png)
 
+## Pick colors from an image
+
+Choose **From image** and open a local PNG or JPEG up to 16 MiB. Tick the colors you want in the preview. Add colors keeps the current tokens and ticket roles. Replace palette needs at least two selections and sets the darkest and lightest colors as foreground and background. Either action takes one undo step. Cancel or press Escape to leave the palette unchanged.
+
+![Six colors sampled from a landscape with their estimated shares](docs/image-preview.png)
+
+The browser decodes the image locally. TokenStage samples up to 384 pixels on the long edge, skips fully transparent pixels and weights other pixels by opacity. A weighted RGB clustering pass merges similar colors and returns up to eight groups. Groups below 0.5% are omitted to reduce edge noise. Percentages are approximate and may not sum to 100%. Small details can disappear, and JPEG compression can shift colors slightly. The app releases the decoded bitmap after sampling and clears the thumbnail on close. No image is saved or sent.
+
 ## A ticket that needs darker type
 
 Import [letterpress.css](examples/letterpress.css) or [letterpress.tokens.json](examples/letterpress.tokens.json). Both set up the same four colors. Vermilion text on parchment gives **2.66∶1**. Apply the proposed `#b15332` to reach 4.51∶1, or choose the charcoal row and parchment column to keep vermilion unchanged. Applying a suggestion edits the named token everywhere it appears. Undo restores the previous palette.
@@ -28,6 +36,10 @@ For a failing pair, TokenStage mixes the foreground toward black and white in 25
 
 把项目下载到本地，保留文件结构，直接打开 [index.html](index.html)。页面可切换中英文，离线运行，无需安装依赖。点击色块打开取色器，也可以直接改名称和六位色值。按 Esc 恢复该字段上次有效的值。
 
+点击「图片取色」，打开不超过 16 MiB 的 PNG 或 JPEG，勾选预览中要保留的颜色。「追加颜色」会保留现有色板和门票配色。「替换色板」至少要选两色，默认用最深色做前景、最浅色做背景。两种操作都能一步撤销。按 Esc 或取消可退出预览。
+
+图片只在本机浏览器里处理。采样图长边最多 384 像素，全透明像素跳过，其他像素按不透明度加权。合并相近颜色后最多显示八组，省略占比低于 0.5% 的零星过渡色。占比是估算值，加总可能不等于 100%。很小的细节可能漏掉，JPEG 压缩也可能造成轻微色差。取色后会释放解码位图，关闭预览时清空缩略图，不保存或上传图片。
+
 导入 [示例 CSS](examples/letterpress.css) 或 [示例 JSON](examples/letterpress.tokens.json)，就能看到朱红色文字印在米色票面上的效果。两者对比度只有 2.66∶1。将前景改为建议的 `#b15332`，对比度升到 4.51∶1。应用建议会同步更改所有使用该颜色的位置。想保留朱红色，可以在矩阵里选 `charcoal` 行、`parchment` 列。
 
 矩阵里行代表前景，列代表背景。按 Tab 进入当前选中的格子，用方向键移动，回车或空格应用。按 WCAG 2.2，正文 AA 和 AAA 分别要求 4.5 和 7，大字分别要求 3 和 4.5。界面截取两位小数，按完整数值判断。修正建议分别向黑、白混色，每个方向取 255 步，比较各自首次达标的颜色，选择 RGB 距离较近的一个。结果仅适用于屏幕文字配色，不评估装饰图案和实物印刷效果。
@@ -40,7 +52,7 @@ For a failing pair, TokenStage mixes the foreground toward black and white in 25
 
 ## Tests / 测试
 
-Run from the project directory with Node.js 20 or later. 在项目目录运行以下命令，检查对比度、修正建议、格式往返、异常输入和示例文件。
+Run from the project directory with Node.js 20 or later. 在项目目录运行以下命令，检查图片取色、对比度、修正建议、格式往返、异常输入和示例文件。
 
 ```sh
 node --test

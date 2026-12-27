@@ -9,6 +9,22 @@ const words = {
   jsonOut: ['Export JSON', '导出 JSON'],
   add: ['+ Add color', '＋ 添加颜色'],
   palette: ['Palette', '色板'],
+  fromImage: ['From image', '图片取色'],
+  readingImage: ['Sampling…', '取色中…'],
+  cancel: ['Cancel', '取消'],
+  replace: ['Replace palette', '替换色板'],
+  append: ['Add colors', '追加颜色'],
+  sampleInfo: [
+    'Approximate shares of visible color. Transparent pixels are skipped. The image stays on this device.',
+    '占比按可见颜色估算，跳过全透明像素。图片仅在本机处理。',
+  ],
+  selected: ['Selected', '已选'],
+  free: ['Free slots', '空位'],
+  full: ['Remove a color to add one swatch.', '色板已满，追加单色前请先移除一个颜色。'],
+  imageLimit: ['Choose a PNG or JPEG up to 16 MiB.', '请选择不超过 16 MiB 的 PNG 或 JPEG。'],
+  imageRead: ['Could not decode this PNG or JPEG.', '无法解码这张图片，请选择有效的 PNG 或 JPEG。'],
+  emptyImage: ['No visible pixels found. Try a different image.', '未取到可见像素，请换一张图片。'],
+  changed: ['The palette changed. Pick the image again.', '色板已有更改，请重新选择图片。'],
   proof: ['Ticket proof', '门票样张'],
   accent: ['Artwork', '图案'],
   fg: ['Foreground', '前景'],
@@ -399,7 +415,7 @@ $('file').onchange = async () => {
   let palette;
   try {
     if (file.size > T.maxBytes) throw Error('size');
-    palette = T.parse(await file.text());
+    palette = T.parse(new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()));
     if (revision !== start) throw Error('stale');
   } catch (error) {
     importError = Object.hasOwn(words, error.message) ? error.message : 'read';
@@ -416,6 +432,125 @@ $('file').onchange = async () => {
       : { palette, fg: 0, bg: 1, accent: palette.length > 2 ? 2 : 0 };
   refresh();
 };
+
+const preview = $('extract');
+const canvas = $('sample');
+const imageFile = $('image-file');
+
+async function sampleImage(file) {
+  if (file.size > 16 * 1024 * 1024) throw Error('imageLimit');
+  const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  const png = [137, 80, 78, 71, 13, 10, 26, 10].every((n, i) => bytes[i] === n);
+  const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+  if (!png && !jpeg) throw Error('imageRead');
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 384 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    // Sample original pixels without blending separate print colors at edges.
+    context.imageSmoothingEnabled = false;
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const colors = T.extractColors(context.getImageData(0, 0, canvas.width, canvas.height).data);
+    if (!colors.length) throw Error('emptyImage');
+    return colors;
+  } finally {
+    bitmap.close();
+  }
+}
+
+function selection() {
+  return Array.from($('samples').querySelectorAll('input:checked'), (input) => input.value);
+}
+
+function updateSelection() {
+  const count = selection().length;
+  const free = T.max - state.palette.length;
+  $('selection').textContent = count === 1 && !free
+    ? t('full')
+    : t('selected') + ' ' + count + ' · ' + t('free') + ' ' + free;
+  $('append').disabled = !count || count > free;
+  $('replace').disabled = count < T.min;
+}
+
+function clearPreview() {
+  canvas.width = canvas.height = 0;
+  $('samples').replaceChildren();
+}
+
+function showPreview(colors) {
+  const free = T.max - state.palette.length;
+  colors.forEach(({ hex, share }, i) => {
+    const label = document.createElement('label');
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.value = hex;
+    check.checked = i < (free || T.max);
+    const percent = document.createElement('small');
+    percent.textContent = share < 0.01 ? '<1%' : Math.round(share * 100) + '%';
+    label.append(check, chip(hex), hex, percent);
+    $('samples').append(label);
+  });
+  updateSelection();
+  preview.showModal();
+}
+
+$('from-image').onclick = () => {
+  if (checkFields()) imageFile.click();
+};
+imageFile.onchange = async () => {
+  const file = imageFile.files[0];
+  imageFile.value = '';
+  if (!file || !checkFields()) return;
+  // Invalidate a pending token-file import before showing a palette preview.
+  const start = ++revision;
+  $('from-image').disabled = true;
+  $('from-image').textContent = t('readingImage');
+  importError = '';
+  try {
+    const colors = await sampleImage(file);
+    if (revision !== start) throw Error('changed');
+    showPreview(colors);
+  } catch (error) {
+    clearPreview();
+    importError = Object.hasOwn(words, error.message) ? error.message : 'imageRead';
+  } finally {
+    $('from-image').disabled = false;
+    $('from-image').textContent = t('fromImage');
+    checkFields();
+  }
+};
+preview.onclose = clearPreview;
+$('cancel-image').onclick = () => preview.close();
+$('samples').onchange = updateSelection;
+
+function useColors(replace) {
+  const selected = selection();
+  if (!checkFields() || selected.length < (replace ? T.min : 1)) return;
+  const palette = replace ? [] : [...state.palette];
+  if (palette.length + selected.length > T.max) return;
+  let n = 1;
+  for (const hex of selected) {
+    while (palette.some((color) => color.name === 'sample-' + n)) n++;
+    palette.push({ name: 'sample-' + n++, hex });
+  }
+  checkpoint();
+  if (replace) {
+    const byLight = palette.map((_, i) => i)
+      .sort((a, b) => T.luminance(palette[a].hex) - T.luminance(palette[b].hex));
+    const fg = byLight[0], bg = byLight[byLight.length - 1];
+    const accent = palette.findIndex((_, i) => i !== fg && i !== bg);
+    state = { palette, fg, bg, accent: accent < 0 ? fg : accent };
+  } else {
+    state.palette = palette;
+  }
+  preview.close();
+  refresh();
+  $('from-image').focus({ preventScroll: true });
+}
+$('append').onclick = () => useColors(false);
+$('replace').onclick = () => useColors(true);
 
 document.querySelectorAll('[data-save]').forEach((button) => {
   button.onclick = () => {

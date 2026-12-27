@@ -48,6 +48,89 @@ const TokenStage = (() => {
     return best;
   }
 
+  // Keep exact weighted channel totals inside coarse bins, so a flat swatch
+  // survives quantization unchanged even if its channels are not multiples of 8.
+  function extractColors(pixels) {
+    const bins = new Map();
+    let total = 0;
+    function accumulate(target, r, g, b, weight) {
+      target.r += r * weight;
+      target.g += g * weight;
+      target.b += b * weight;
+      target.weight += weight;
+    }
+    function mean({ r, g, b, weight }) {
+      return { r: r / weight, g: g / weight, b: b / weight, weight };
+    }
+    const empty = () => ({ r: 0, g: 0, b: 0, weight: 0 });
+    const distance = (a, b) => (a.r - b.r) ** 2 + (a.g - b.g) ** 2 + (a.b - b.b) ** 2;
+
+    for (let i = 0; i < pixels.length; i += 4) {
+      const alpha = pixels[i + 3];
+      if (!alpha) continue;
+      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+      const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+      if (!bins.has(key)) bins.set(key, empty());
+      accumulate(bins.get(key), r, g, b, alpha);
+      total += alpha;
+    }
+    if (!total) return [];
+    const points = Array.from(bins.values(), mean).sort((a, b) => b.weight - a.weight);
+
+    // Seed up to eight distinct centers, then run bounded, weighted k-means.
+    const near = 32 ** 2;
+    let centers = [points[0]];
+    const nearest = new Float64Array(points.length).fill(Infinity);
+    while (centers.length < 8) {
+      let best, score = 0;
+      const last = centers[centers.length - 1];
+      points.forEach((p, i) => {
+        nearest[i] = Math.min(nearest[i], distance(p, last));
+        const candidate = p.weight * nearest[i];
+        if (nearest[i] >= near && candidate > score) {
+          best = p;
+          score = candidate;
+        }
+      });
+      if (!best) break;
+      centers.push(best);
+    }
+    for (let round = 0; round < 8; round++) {
+      const sums = centers.map(empty);
+      for (const p of points) {
+        let index = 0, closest = Infinity;
+        centers.forEach((center, i) => {
+          const d = distance(center, p);
+          if (d < closest) {
+            closest = d;
+            index = i;
+          }
+        });
+        accumulate(sums[index], p.r, p.g, p.b, p.weight);
+      }
+      centers = sums.filter((sum) => sum.weight).map(mean);
+    }
+
+    // A pair can converge during refinement, particularly around JPEG edges.
+    for (let i = 0; i < centers.length; i++) {
+      const a = centers[i];
+      const j = centers.findIndex((b, k) => k > i && distance(a, b) < near);
+      if (j === -1) continue;
+      const [b] = centers.splice(j, 1);
+      const sum = empty();
+      accumulate(sum, a.r, a.g, a.b, a.weight);
+      accumulate(sum, b.r, b.g, b.b, b.weight);
+      centers[i] = mean(sum);
+      i = -1;
+    }
+    // Antialiased edges can form their own tiny clusters on flat illustrations.
+    // Keep percentages relative to all visible pixels even when a sliver is omitted.
+    return centers
+      .filter(({ weight }) => weight / total >= 0.005)
+      .sort((a, b) => b.weight - a.weight)
+      .map(({ r, g, b, weight }) => ({ hex: hexOf([r, g, b]), share: weight / total }));
+  }
+
   function validate(palette) {
     if (palette.length < min || palette.length > max) throw Error('count');
     const seen = new Set();
@@ -163,6 +246,7 @@ const TokenStage = (() => {
     grade,
     display,
     suggest,
+    extractColors,
     serialize,
     parse,
   };
